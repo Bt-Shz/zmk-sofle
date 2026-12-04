@@ -83,21 +83,21 @@
 
         moveSymbol1 {
             bindings = <
-&trans  &trans      &trans    &trans         &trans                &trans      &trans  &trans   &trans     &trans     &trans                &trans                 &trans
-&trans  &trans      &trans    &kp UP_ARROW   &kp NON_US_BACKSLASH  &trans      &trans  &trans   &kp TILDE  &kp GRAVE  &kp LEFT_BRACE        &kp RIGHT_BRACE        &trans
-&trans  &kp DELETE  &kp LEFT  &kp DOWN       &kp RIGHT             &kp HOME    &trans  &kp END  &kp MINUS  &kp EQUAL  &kp LEFT_PARENTHESIS  &kp RIGHT_PARENTHESIS  &kp RCTRL
-&trans  &trans      &trans    &kp LESS_THAN  &kp GREATER_THAN      &trans      &trans  &trans   &kp UNDER  &kp PLUS   &kp LEFT_BRACKET      &kp RIGHT_BRACKET      &trans
-&trans  &trans      &trans    &trans         &trans                &trans      &trans  &trans   &trans     &trans     &trans                &trans
+&trans  &trans      &trans    &trans         &trans                &trans          &trans  &trans   &trans     &trans     &trans                &trans                 &trans
+&trans  &trans      &kp PIPE  &kp UP_ARROW   &kp NON_US_BACKSLASH  &trans          &trans  &trans   &kp TILDE  &kp GRAVE  &kp LEFT_BRACE        &kp RIGHT_BRACE        &trans
+&trans  &kp DELETE  &kp LEFT  &kp DOWN       &kp RIGHT             &kp HOME        &trans  &kp END  &kp MINUS  &kp EQUAL  &kp LEFT_PARENTHESIS  &kp RIGHT_PARENTHESIS  &kp RCTRL
+&trans  &trans      &trans    &kp LESS_THAN  &kp GREATER_THAN      &kp CAPSLOCK    &trans  &trans   &kp UNDER  &kp PLUS   &kp LEFT_BRACKET      &kp RIGHT_BRACKET      &trans
+&trans  &trans      &trans    &trans         &trans                &trans          &trans  &trans   &trans     &trans     &trans                &trans
             >;
         };
 
         numRowBT2 {
             bindings = <
-&trans  &trans           &trans       &trans    &trans      &trans         &trans  &trans     &trans         &trans        &trans                &trans                 &trans
-&trans  &kp N1           &kp N2       &kp N3    &kp N4      &kp N5         &trans  &kp N6     &kp N7         &kp N8        &kp N9                &kp N0                 &trans
-&trans  &kp EXCLAMATION  &kp AT_SIGN  &kp HASH  &kp DOLLAR  &kp PERCENT    &trans  &kp CARET  &kp AMPERSAND  &kp ASTERISK  &kp LEFT_PARENTHESIS  &kp RIGHT_PARENTHESIS  &trans
-&trans  &trans           &trans       &kp PIPE  &kp EQUAL   &trans         &trans  &trans     &kp MINUS      &kp PLUS      &trans                &trans                 &trans
-&trans  &trans           &trans       &trans    &trans      &trans         &trans  &trans     &trans         &trans        &trans                &trans
+&trans  &trans           &trans       &trans     &trans      &trans         &trans  &trans     &trans         &trans        &trans                &trans                 &trans
+&trans  &kp N1           &kp N2       &kp N3     &kp N4      &kp N5         &trans  &kp N6     &kp N7         &kp N8        &kp N9                &kp N0                 &trans
+&trans  &kp EXCLAMATION  &kp AT_SIGN  &kp HASH   &kp DOLLAR  &kp PERCENT    &trans  &kp CARET  &kp AMPERSAND  &kp ASTERISK  &kp LEFT_PARENTHESIS  &kp RIGHT_PARENTHESIS  &trans
+&trans  &trans           &kp PERIOD   &kp COMMA  &kp EQUAL   &trans         &trans  &trans     &kp MINUS      &kp PLUS      &trans                &trans                 &trans
+&trans  &trans           &trans       &trans     &trans      &trans         &trans  &trans     &trans         &trans        &trans                &trans
             >;
         };
 
