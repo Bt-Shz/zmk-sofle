@@ -15,6 +15,8 @@ This uses the seller's original `eyelash_sofle_left` / `eyelash_sofle_right` har
 
 The custom displays are compiled into these files, so future keymap builds preserve them. Do not use the `settings_reset` UF2 for an ordinary update. Saved Studio key assignments may override a newly compiled keymap; preserve any Studio-only edits before using Studio's **Restore Stock Settings** to load the flashed keymap.
 
+Layer 1 uses W for pipe, E/S/D/F for the arrows, R for standard backslash, and B for Caps Lock. A host option such as XKB `ctrl:nocaps` overrides Caps Lock even when the firmware sends it correctly; use a per-device override if other keyboards should retain Caps-to-Ctrl.
+
 ## Artwork source
 
 The Hourglass is a fixed bitmap in `display/strata/src/strata/assets/icons.txt`. After editing bitmap sources, regenerate their C data from the repository root:

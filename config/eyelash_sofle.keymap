@@ -84,7 +84,7 @@
         moveSymbol1 {
             bindings = <
 &trans  &trans      &trans    &trans         &trans                &trans          &trans  &trans   &trans     &trans     &trans                &trans                 &trans
-&trans  &trans      &kp PIPE  &kp UP_ARROW   &kp NON_US_BACKSLASH  &trans          &trans  &trans   &kp TILDE  &kp GRAVE  &kp LEFT_BRACE        &kp RIGHT_BRACE        &trans
+&trans  &trans      &kp PIPE  &kp UP_ARROW   &kp BACKSLASH         &trans          &trans  &trans   &kp TILDE  &kp GRAVE  &kp LEFT_BRACE        &kp RIGHT_BRACE        &trans
 &trans  &kp DELETE  &kp LEFT  &kp DOWN       &kp RIGHT             &kp HOME        &trans  &kp END  &kp MINUS  &kp EQUAL  &kp LEFT_PARENTHESIS  &kp RIGHT_PARENTHESIS  &kp RCTRL
 &trans  &trans      &trans    &kp LESS_THAN  &kp GREATER_THAN      &kp CAPSLOCK    &trans  &trans   &kp UNDER  &kp PLUS   &kp LEFT_BRACKET      &kp RIGHT_BRACKET      &trans
 &trans  &trans      &trans    &trans         &trans                &trans          &trans  &trans   &trans     &trans     &trans                &trans
