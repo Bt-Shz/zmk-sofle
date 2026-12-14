@@ -1,0 +1,270 @@
+/*
+ * Strata, a vertical nice!view status screen: drawing. See draw.h.
+ *
+ * Central half, top to bottom:
+ *
+ *   connection icon (USB / Bluetooth) and link status, in the top corners
+ *   one circle per Bluetooth profile, the selected one filled
+ *   one tile per keymap layer, stacked, the active one solid
+ *   battery: five cells, or a bolt while charging
+ *
+ * Peripheral half: link icon and status, static hourglass artwork, battery.
+ *
+ * Integer arithmetic only: the keyboard builds without an FPU.
+ */
+
+#include <stddef.h>
+
+#include "assets.h"
+#include "draw.h"
+
+#define OUTPUT_H 21
+#define OUTPUT_INSET 0
+#define ROW_OUTPUT 0
+#define ROW_PROFILES (ROW_OUTPUT + OUTPUT_H + 8)
+#define ROW_BATTERY (SV_HEIGHT - 12)
+
+/* Width of the battery icon without its terminal. */
+#define BATTERY_BODY 25
+
+#define MAX_PROFILES 5
+
+static void draw_bitmap(int x, int y, int width, int height, const uint8_t *data) {
+    int stride = (width + 7) / 8;
+    for (int row = 0; row < height; row++) {
+        for (int col = 0; col < width; col++) {
+            if (data[row * stride + col / 8] & (0x80 >> (col % 8))) {
+                sv_px(x + col, y + row, true);
+            }
+        }
+    }
+}
+
+static void draw_icon(int x, int y, const struct sv_icon *icon) {
+    draw_bitmap(x, y, icon->width, icon->height, icon->data);
+}
+
+/* Draw an icon after clearing `border` pixels around each of its pixels. */
+static void draw_icon_cutout(int x, int y, const struct sv_icon *icon, int border) {
+    int stride = (icon->width + 7) / 8;
+    for (int row = 0; row < icon->height; row++) {
+        for (int col = 0; col < icon->width; col++) {
+            if (!(icon->data[row * stride + col / 8] & (0x80 >> (col % 8)))) {
+                continue;
+            }
+            for (int dy = -border; dy <= border; dy++) {
+                for (int dx = -border; dx <= border; dx++) {
+                    sv_px(x + col + dx, y + row + dy, false);
+                }
+            }
+        }
+    }
+    draw_icon(x, y, icon);
+}
+
+static void draw_rect(int x, int y, int width, int height) {
+    for (int row = 0; row < height; row++) {
+        for (int col = 0; col < width; col++) {
+            sv_px(x + col, y + row, true);
+        }
+    }
+}
+
+static void draw_output(const struct sv_state *state) {
+    const struct sv_icon *icon = NULL;
+    const struct sv_icon *status = NULL;
+
+    if (state->peripheral) {
+        icon = &sv_icon_bluetooth;
+        status = state->connected ? &sv_icon_linked : &sv_icon_unlinked;
+    } else if (state->output == SV_OUTPUT_USB) {
+        icon = &sv_icon_usb;
+        status = &sv_icon_linked;
+    } else if (state->output == SV_OUTPUT_BLE) {
+        icon = &sv_icon_bluetooth;
+        if (!state->bonded) {
+            status = &sv_icon_pairing;
+        } else {
+            status = state->connected ? &sv_icon_linked : &sv_icon_unlinked;
+        }
+    }
+    if (icon == NULL) {
+        return;
+    }
+
+    /* One in each top corner, centred on the row. */
+    draw_icon(OUTPUT_INSET, ROW_OUTPUT + (OUTPUT_H - icon->height) / 2, icon);
+    draw_icon(SV_WIDTH - OUTPUT_INSET - status->width,
+              ROW_OUTPUT + (OUTPUT_H - status->height) / 2, status);
+}
+
+static void draw_profiles(const struct sv_state *state) {
+    int count = state->profile_count > MAX_PROFILES ? MAX_PROFILES : state->profile_count;
+    if (count <= 0) {
+        return;
+    }
+    int size = sv_icon_profile.width;
+    /* Spread evenly over the full width: the first and last circles touch
+     * the sides. Five 8 px circles leave exact 7 px gaps. */
+    int span = SV_WIDTH - size;
+
+    for (int i = 0; i < count; i++) {
+        int x = count > 1 ? i * span / (count - 1) : span / 2;
+        draw_icon(x, ROW_PROFILES,
+                  i == state->profile_index ? &sv_icon_profile_active : &sv_icon_profile);
+    }
+}
+
+/*
+ * Layer stack: one flat square per keymap layer seen from above at an angle,
+ * the base layer at the top. Every edge is a 2:1 pixel line (two pixels
+ * across for each pixel down), so the shapes have no uneven steps.
+ *
+ * Row i of a tile is 4 * (i + 1) pixels wide down to the middle, then narrows
+ * again: TILE_N rows each way.
+ */
+#define TILE_N 17
+#define TILE_W (4 * TILE_N)
+#define TILE_H (2 * TILE_N)
+#define TILE_STEP 12
+#define TILE_LINE 2
+
+/* Half the width of tile row `row`, or 0 outside the tile. */
+static int tile_half(int row) {
+    if (row < 0 || row >= TILE_H) {
+        return 0;
+    }
+    return row < TILE_N ? 2 * (row + 1) : 2 * (TILE_H - row);
+}
+
+enum tile_style {
+    TILE_ACTIVE,   /* solid */
+    TILE_INACTIVE, /* outline */
+    TILE_TOP,      /* the top tile: horizontal lines, no outline */
+};
+
+static void draw_tile(int cx, int top, enum tile_style style) {
+    for (int row = 0; row < TILE_H; row++) {
+        int half = tile_half(row);
+        /* A pixel is on the outline when the tile does not reach it
+         * TILE_LINE rows further up or down. */
+        int inner_up = tile_half(row - TILE_LINE);
+        int inner_down = tile_half(row + TILE_LINE);
+        int inner = inner_up < inner_down ? inner_up : inner_down;
+
+        for (int dx = -half; dx < half; dx++) {
+            int ax = dx < 0 ? -dx - 1 : dx; /* distance from the centre line */
+            bool on;
+
+            if (style == TILE_ACTIVE) {
+                on = true;
+            } else if (style == TILE_INACTIVE) {
+                on = ax >= inner;
+            } else {
+                on = row % 2 == 0;
+            }
+            /* Clearing as well as setting: a tile hides what is under it. */
+            sv_px(cx + dx, top + row, on);
+        }
+    }
+}
+
+/* Tiles are drawn bottom-up; keymap layers read top-down: 0, 1, 2, ... */
+static int layer_tile(const struct sv_state *state) {
+    return state->layer_count - 1 - state->layer_index;
+}
+
+static void draw_layers(const struct sv_state *state, int band_top, int band_bottom) {
+    int count = state->layer_count;
+    if (count < 1) {
+        return;
+    }
+    int active = layer_tile(state);
+    int step = TILE_STEP;
+    while (count > 1 && TILE_H + (count - 1) * step > band_bottom - band_top && step > 4) {
+        step--;
+    }
+    int height = TILE_H + (count - 1) * step;
+    int bottom_tile = band_top + (band_bottom - band_top - height) / 2 + (count - 1) * step;
+
+    /* Bottom tile first; each tile covers the ones under it. */
+    for (int i = 0; i < count; i++) {
+        enum tile_style style = TILE_INACTIVE;
+        if (i == active) {
+            style = TILE_ACTIVE;
+        } else if (i == count - 1) {
+            style = TILE_TOP;
+        }
+        draw_tile(SV_WIDTH / 2, bottom_tile - i * step, style);
+    }
+}
+
+/* Five by seven pixel digits; fixed width keeps the footer steady at 100%. */
+static const uint8_t battery_digits[10][7] = {
+    {14, 17, 19, 21, 25, 17, 14},
+    {4, 12, 4, 4, 4, 4, 14},
+    {14, 17, 1, 2, 4, 8, 31},
+    {30, 1, 1, 14, 1, 1, 30},
+    {2, 6, 10, 18, 31, 2, 2},
+    {31, 16, 16, 30, 1, 1, 30},
+    {14, 16, 16, 30, 17, 17, 14},
+    {31, 1, 2, 4, 8, 8, 8},
+    {14, 17, 17, 14, 17, 17, 14},
+    {14, 17, 17, 15, 1, 1, 14},
+};
+
+static void draw_battery_glyph(int x, const uint8_t rows[7]) {
+    for (int row = 0; row < 7; row++) {
+        for (int col = 0; col < 5; col++) {
+            if (rows[row] & (1 << (4 - col))) {
+                sv_px(x + col, ROW_BATTERY + 3 + row, true);
+            }
+        }
+    }
+}
+
+static void draw_battery(const struct sv_state *state) {
+    int level = state->battery > 100 ? 100 : state->battery;
+    /* 27 px icon, 5 px gap, 23 px text; centre the complete 55 px row. */
+    int x = (SV_WIDTH - (sv_icon_battery.width + 5 + 23)) / 2;
+    int text_x = x + sv_icon_battery.width + 5;
+    if (level == 100) {
+        draw_battery_glyph(text_x, battery_digits[1]);
+    }
+    if (level >= 10) {
+        draw_battery_glyph(text_x + 6, battery_digits[(level / 10) % 10]);
+    }
+    draw_battery_glyph(text_x + 12, battery_digits[level % 10]);
+    static const uint8_t percent[7] = {25, 26, 2, 4, 8, 11, 19};
+    draw_battery_glyph(text_x + 18, percent);
+    draw_icon(x, ROW_BATTERY, &sv_icon_battery);
+
+    if (state->charging) {
+        /* The bolt replaces the cells, with a clear pixel around it where it
+         * meets the outline. */
+        draw_icon_cutout(x + (BATTERY_BODY - sv_icon_charging.width) / 2,
+                         ROW_BATTERY + (sv_icon_battery.height - sv_icon_charging.height) / 2,
+                         &sv_icon_charging, 1);
+        return;
+    }
+
+    /* Five cells of 20 % each; the first stays lit until the battery is
+     * truly empty. */
+    int cells = (level + 19) / 20;
+    for (int i = 0; i < cells; i++) {
+        draw_rect(x + 3 + i * 4, ROW_BATTERY + 3, 3, 6);
+    }
+}
+
+
+void sv_render(const struct sv_state *state) {
+    draw_output(state);
+    draw_battery(state);
+
+    if (state->peripheral) {
+        draw_icon(0, 43, &sv_icon_hourglass);
+    } else {
+        draw_profiles(state);
+        draw_layers(state, ROW_PROFILES + 10, ROW_BATTERY);
+    }
+}

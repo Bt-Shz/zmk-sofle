@@ -1,6 +1,8 @@
 - [Chinese](README.md)
 - [English](README_EN.md)
 
+Custom Strata display + battery percentage: see [DISPLAY.md](DISPLAY.md).
+
 # Update List
 
 - 2024/12/21
